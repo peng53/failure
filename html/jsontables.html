@@ -4,15 +4,23 @@
 #mytable thead th {
 	position: sticky;
 	top: 0;
-	z-index: 100;
 	background: #9fb8cc;
+}
+th:first-child {
+	position: sticky;
+	top: 0;
+	left: 0;
+	z-index: 101;
+	background: #4482b3 !important;
+}
+#mytable, .var, .ctrlCol button {
+	font-size: clamp(1rem, 2vw + 0.5rem, 2rem);
 }
 #mytable {
 	overflow: auto;
 	/*height: 70vh;*/
 	border-collapse: collapse;
 	min-width: 100%;
-	font-size: 3vw;
 }
 thead tr {
 	/*background: #333;*/
@@ -22,7 +30,11 @@ tr:nth-child(even){
 }
 td,th {
 	border: 1px solid #fff;
-	
+}
+td:first-child {
+	position: sticky;
+	background: #ccc;
+	left: 0px;
 }
 th:hover {
 	cursor: s-resize;
@@ -44,7 +56,6 @@ td:hover {
 	background: none;
 	border: none;
 	padding: 4px 2px;
-	font-size: 3vw;
 }
 .var:focus {
 	background: #77ff6b;
@@ -81,7 +92,6 @@ td:hover {
 	grid-template-columns:repeat(4, 1fr);
 }
 .ctrlCol button {
-	font-size: 3vw;
 	border-width: 1px 0 1px 0;
 	border-radius: 6px;
 }
@@ -448,6 +458,20 @@ s[)enum string[)enum_string_key[)a|b|c|d[)hover text
 j[)json header[)json_key[)[)hover text
 j[)enum number[)enum_number_key[)1|2|3|4[)hover text
 b[)bool header[)bool_key[)[)hover text
+s[)extra co1[)invalid_key1[)[)
+s[)extra co11[)invalid_key2[)[)
+s[)extra co12[)invalid_key3[)[)
+s[)extra co13[)invalid_key4[)[)
+s[)extra co14[)invalid_key5[)[)
+s[)extra co15[)invalid_key6[)[)
+s[)extra co16[)invalid_key7[)[)
+s[)extra co17[)invalid_key8[)[)
+s[)extra co18[)invalid_key9[)[)
+s[)extra co19[)invalid_key10[)[)
+s[)extra co110[)invalid_key11[)[)
+s[)extra co111[)invalid_key12[)[)
+s[)extra co112[)invalid_key13[)[)
+s[)extra co113[)invalid_key14[)[)
 			</textarea>
 		</fieldset>
 
@@ -472,6 +496,21 @@ b[)bool header[)bool_key[)[)hover text
 <li>Paste your json def in the input defs section</li>
 <li>Click Build</li>
 <li>Modify your rows in the generated table</li>
+<li>Hotkeys
+<ul>
+<li><kbd>Enter</kbd>
+	<ul><li>Moves to next value cell</li></ul>
+</li>
+<li><kbd>Ctrl</kbd>+<kbd>Up</kbd> or <kbd>Down</kbd>
+	<ul><li>Selects up or down</li></ul>
+</li>
+<li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Up</kbd> or <kbd>Down</kbd>
+	<ul><li>Moves row up or down</li></ul>
+</li>
+</ul>
+</li>
+<li>Click Generate</li>
+<li>Click Save Output</li>
 </ol>
 <button onclick='this.parentElement.close()'>Hide</button>
 </dialog>
@@ -501,6 +540,7 @@ b[)bool header[)bool_key[)[)hover text
 </body>
 <script>
 	/*
+	 * 
 {
 	let x = tmpl_enum.content.cloneNode(true);
 	document.body.appendChild(x.firstElementChild);
