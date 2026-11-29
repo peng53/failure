@@ -106,6 +106,8 @@ td:hover {
 <script>
 'use strict';
 var mydata = [];
+var baseJson = null;
+var basePath = null;
 var mydefs;
 function moveRow(dir){
 	let thisrow = event.target.parentElement.parentElement;
@@ -270,6 +272,9 @@ function parseDefs(deflines){
 					case '@priDel':
 						pridel = opts;
 					break;
+					case '@basePath':
+						basePath = opts;
+					break;
 				}
 			break;
 			case 's':
@@ -318,6 +323,22 @@ function makeControl(v, def){
 	return c;
 }
 
+function traceJson(j,path){
+	const dpath = path.split('.');
+	let vnode = j;
+	for (const crumb of dpath){
+		if (vnode && (typeof vnode == 'object') && crumb in vnode){
+			// vnode of the previous loop should always be an object
+			// because 'leaves' cannot be midpoints
+			vnode = vnode[crumb];
+		} else {
+			console.error(`lost.. json does not have ${path}`);
+			return undefined;
+		}
+	}
+	return vnode;
+}
+
 function build(){
 	if (mydata.length){
 		alert('Already built');
@@ -333,11 +354,21 @@ function build(){
 	let tblb = tbl.querySelector('tbody');
 	let r = tbl.querySelector('tr'); //.insertRow(-1);
 	let c,v,ctrl,i;
-	try {
-		mydata = JSON.parse(inputJson.value);
-	} catch (error){
-		alert(`Invalid json in input ${error}`);
-		return;
+	if (basePath.length>0){
+		try {
+			baseJson = JSON.parse(inputJson.value);
+		} catch (error){
+			alert(`Invalid json in input ${error}`);
+			return;
+		}
+		mydata = traceJson(baseJson,basePath);
+	} else {
+		try {
+			mydata = JSON.parse(inputJson.value);
+		} catch (error){
+			alert(`Invalid json in input ${error}`);
+			return;
+		}
 	}
 	event.target.hidden = true;
 	inputJson.readOnly = inputDefs.readOnly = true;
@@ -404,7 +435,11 @@ function generate(){
 			vi++;
 		}
 	}
-	outputJson.value = JSON.stringify(mydata,null,2);
+	if (basePath.length>0){
+		outputJson.value = JSON.stringify(baseJson,null,2);
+	} else {
+		outputJson.value = JSON.stringify(mydata,null,2);
+	}
 	outputJson.classList.add('taUpdated');
 	fsdetails.open = true;
 }
@@ -442,10 +477,11 @@ function clearoutput(){
 		<fieldset class='rfieldset'>
 			<legend>Input Json Array</legend>
 			<textarea id='inputJson'>
+{"data":
 [{"string_key":"string1", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
 ,{"string_key":"string2", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
 ,{"string_key":"string3", "enum_string_key": null, "json_key":[1,2,3], "enum_number_key": null, "bool_key": null}
-]
+]}
 			</textarea>
 		</fieldset>
 
@@ -453,6 +489,7 @@ function clearoutput(){
 			<legend>Input Defs</legend>
 			<textarea id='inputDefs'>
 @priDel=[)
+@basePath=data
 s[)string header[)string_key[)[)hover text
 s[)enum string[)enum_string_key[)a|b|c|d[)hover text
 j[)json header[)json_key[)[)hover text
