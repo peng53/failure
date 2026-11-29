@@ -248,7 +248,34 @@ function jsonInputCheck(ele){
 		}
 	}
 }
-
+function updateRow(row,start,data){
+	let cols = data.split('\t');
+	for (let i=0, m=Math.min(cols.length,row.children.length); i<m; ++i){
+		row.children[i+start].querySelector('.var').value = cols[i];
+	}
+}
+function rowPaste(ev){
+	let cell = ev.explicitOriginalTarget;
+	if (cell.tagName=='INPUT' || cell.tagName=='SELECT'){
+		cell = cell.parentElement;
+	}
+	if (cell.tagName!='TD'){
+		return;
+	}
+	let tb = mytable.querySelector('tbody');
+	let ind = Array.prototype.indexOf.call(cell.parentElement.children, cell);
+	let rowNumber = Array.prototype.indexOf.call(tb.children, cell.parentElement);
+	let cbD = ev.clipboardData.getData('Text').trim();
+	if (cbD.includes('\t') || cbD.includes('\n')){
+		ev.preventDefault();
+		let lines = cbD.split('\n');
+		for (const [i,line] of lines.entries()){
+			if (i+rowNumber < tb.children.length){
+				updateRow(tb.children[i+rowNumber], ind, line);
+			}
+		}
+	}
+}
 
 function parseDefs(deflines){
 	/*
@@ -398,6 +425,7 @@ function build(){
 	for (const dr of mydata){
 		r = tblb.insertRow(-1);
 		r.addEventListener('keydown',rowBinds);
+		r.addEventListener('paste', rowPaste);
 		i = 0;
 		for (const [name,def] of defs){
 			c = r.insertCell(-1);
@@ -563,6 +591,7 @@ s[)extra co113[)invalid_key14[)[)
 		<li><kbd>Delete</kbd> to delete current row</li>
 		</ul>
 	</li>
+	<li>Column headers allow mass assignment when clicked</li>
 </ul></li>
 <li>Click Generate</li>
 <li>Click Save Output</li>
