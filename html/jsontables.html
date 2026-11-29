@@ -101,7 +101,10 @@ td:hover {
 .ctrlCol button:last-child {
 	border-right-width: 1px;
 }
-
+dialog {
+	position: fixed;
+	bottom: 5px;
+}
 </style>
 <script>
 'use strict';
@@ -181,6 +184,18 @@ function rowBinds(ev){
 				case 'ArrowDown':
 					mv = p.nextElementSibling;
 					dir = 1;
+					break;
+				case 'Insert':
+					cloneRow();
+					return;
+					break;
+				case 'Delete':
+					if (ev.shiftKey || confirm('Delete row?')){
+						deleteRow();
+						mytable.querySelector('td').firstElementChild.focus();
+						ev.preventDefault();
+					}
+					return;
 					break;
 				default:
 					return;
@@ -352,9 +367,9 @@ function build(){
 	mydefs = defs;
 	let tbl = mytable;
 	let tblb = tbl.querySelector('tbody');
-	let r = tbl.querySelector('tr'); //.insertRow(-1);
+	let r = tbl.querySelector('tr');
 	let c,v,ctrl,i;
-	if (basePath.length>0){
+	if (basePath?.length>0){
 		try {
 			baseJson = JSON.parse(inputJson.value);
 		} catch (error){
@@ -380,8 +395,6 @@ function build(){
 			c.title = def.help;
 		}
 	}
-	//r.appendChild(document.createElement('th')); //.textContent = 'CONTROLS';
-	
 	for (const dr of mydata){
 		r = tblb.insertRow(-1);
 		r.addEventListener('keydown',rowBinds);
@@ -435,11 +448,7 @@ function generate(){
 			vi++;
 		}
 	}
-	if (basePath.length>0){
-		outputJson.value = JSON.stringify(baseJson,null,2);
-	} else {
-		outputJson.value = JSON.stringify(mydata,null,2);
-	}
+	outputJson.value = JSON.stringify(baseJson ?? mydata ,null,2);
 	outputJson.classList.add('taUpdated');
 	fsdetails.open = true;
 }
@@ -462,8 +471,18 @@ function clearoutput(){
 	}
 	outputJson.value = '';
 }
+function textareaFileDrop(event){
+	if (!event.target.readOnly && event.dataTransfer.files.length==1){
+		event.preventDefault();
+		const reader = new FileReader();
+		reader.onload = ()=> event.target.value = reader.result;
+		reader.onerror = ()=> alert('Error reading file');
+		reader.readAsText(event.dataTransfer.files[0]);
+	}
+}
 
 </script>
+
 <body>
 <details id='fsdetails' open>
 	<summary>Controls
@@ -476,7 +495,7 @@ function clearoutput(){
 	<div id='topfieldsets'>
 		<fieldset class='rfieldset'>
 			<legend>Input Json Array</legend>
-			<textarea id='inputJson'>
+			<textarea id='inputJson' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 {"data":
 [{"string_key":"string1", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
 ,{"string_key":"string2", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
@@ -487,7 +506,7 @@ function clearoutput(){
 
 		<fieldset class='rfieldset'>
 			<legend>Input Defs</legend>
-			<textarea id='inputDefs'>
+			<textarea id='inputDefs' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 @priDel=[)
 @basePath=data
 s[)string header[)string_key[)[)hover text
@@ -514,7 +533,7 @@ s[)extra co113[)invalid_key14[)[)
 
 		<fieldset>
 			<legend>Output Json Array</legend>
-			<textarea id='outputJson'></textarea>
+			<textarea id='outputJson' spellcheck='false'></textarea>
 		</fieldset>
 
 	</div>
@@ -533,27 +552,25 @@ s[)extra co113[)invalid_key14[)[)
 <li>Paste your json def in the input defs section</li>
 <li>Click Build</li>
 <li>Modify your rows in the generated table</li>
-<li>Hotkeys
+<li>Special Functions
 <ul>
-<li><kbd>Enter</kbd>
-	<ul><li>Moves to next value cell</li></ul>
-</li>
-<li><kbd>Ctrl</kbd>+<kbd>Up</kbd> or <kbd>Down</kbd>
-	<ul><li>Selects up or down</li></ul>
-</li>
-<li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Up</kbd> or <kbd>Down</kbd>
-	<ul><li>Moves row up or down</li></ul>
-</li>
-</ul>
-</li>
+	<li><kbd>Enter</kbd> to move to next value cell</li>
+	<li><kbd>Ctrl</kbd>+
+		<ul>
+		<li><kbd>Up</kbd>/<kbd>Down</kbd> to select up or down</li>
+		<li><kbd>Shift</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to move row up or down</li>
+		<li><kbd>Insert</kbd> to clone current row</li>
+		<li><kbd>Delete</kbd> to delete current row</li>
+		</ul>
+	</li>
+</ul></li>
 <li>Click Generate</li>
 <li>Click Save Output</li>
 </ol>
 <button onclick='this.parentElement.close()'>Hide</button>
 </dialog>
 
-
-
+<!--- template selection -->
 <template id='tmpl_enum'>
 <select class='var' style='text-align:center'>
 	<option>'null'</option>
