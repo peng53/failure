@@ -277,6 +277,7 @@ function rowPaste(ev){
 	}
 }
 
+
 function parseDefs(deflines){
 	/*
 	@priDel=[)
@@ -353,8 +354,10 @@ function makeControl(v, def){
 			break;
 		}
 	}
-	if (v===null){
-		c.value = "'null'";
+	if (v===null || v===undefined){
+		if (def.type!='j'){
+			c.value = "'null'";
+		}
 	} else {
 		if (def.type=='j'){
 			c.value = JSON.stringify(v);
@@ -481,6 +484,20 @@ function generate(){
 	fsdetails.open = true;
 }
 
+function tabulate(){
+	if (outputJson.value.length>0 && !confirm('Output not empty, are you sure?')) return;
+	let tbl = mytable;
+	let rows = Array.from(tbl.querySelector('tbody').querySelectorAll('tr'));
+	let tbr = Array.from(tbl.querySelectorAll('th')).map(e=>e.textContent).join('\t');
+	let lines = [tbr];
+	for (const row of rows){
+		lines.push(Array.from(row.querySelectorAll('.var')).map(e=>e.value=="'null'" ? 'null' : e.value??'null').join('\t'));
+	}
+	outputJson.value = lines.join('\n');
+	outputJson.classList.add('taUpdated');
+	fsdetails.open = true;
+}
+
 function saveoutput(){
 	let ta = outputJson.value;
 	if (ta.length<1){
@@ -516,6 +533,7 @@ function textareaFileDrop(event){
 	<summary>Controls
 	<button onclick='build()'>Build</button>
 	<button onclick='generate()'>Generate</button>
+	<button onclick='tabulate()'>Tabulate</button>
 	<button onclick='saveoutput()'>Save Output</button>
 	<button onclick='clearoutput()'>Clear Output</button>
 	<button onclick='dia_help.show()'>Help</button>
