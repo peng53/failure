@@ -7,48 +7,40 @@
 	background: #9fb8cc;
 }
 th:first-child {
-	position: sticky;
-	top: 0;
 	left: 0;
 	z-index: 101;
 	background: #4482b3 !important;
 }
-#mytable, .var, .ctrlCol button {
-	font-size: clamp(1rem, 2vw + 0.5rem, 2rem);
-}
 #mytable {
 	overflow: auto;
-	/*height: 70vh;*/
 	border-collapse: collapse;
 	min-width: 100%;
-}
-thead tr {
-	/*background: #333;*/
 }
 tr:nth-child(even){
 	background: #eee;
 }
 td,th {
 	border: 1px solid #fff;
+	min-width: 20px;
 }
 td:first-child {
 	position: sticky;
-	background: #ccc;
-	left: 0px;
+	background: #f0ceff;
+	left: 0;
 }
 th:hover {
 	cursor: s-resize;
 }
 tr:hover {
 	background: #e2e8f0;
-	transition: background 500ms;
 }
 tr:focus-within {
 	background: #c9ffc9;
-	transition: background 500ms;
 }
 td:hover {
 	background: yellow;
+}
+tr:hover,td:hover,tr:focus-within {
 	transition: background 500ms;
 }
 .var {
@@ -342,7 +334,7 @@ function parseDefs(deflines){
 			break;
 			case 'b':
 				[type,name,path,opts,help] = lt.split(pridel);
-				defs.set(name,{type:'b', path:path, opts:null, help:help});
+				defs.set(name,{type:'j', path:path, opts:['true','false'], help:help});
 			break;
 		}
 	}
@@ -353,19 +345,13 @@ function makeControl(v, name, def){
 	if (def.opts){
 		c = tmpl_enum.content.cloneNode(true).firstElementChild;
 		for (const op of def.opts){
-			//c.appendChild(document.createElement('option')).textContent = op;
 			c.appendChild(new Option(op));
 		}
 	} else {
 		switch (def.type[0]){
 			case 'd':
 				c = ((def.type[1]=='j') ? tmpl_json : tmpl_str).content.cloneNode(true).firstElementChild;
-				//c = (def.type[1]=='j') ? tmpl_json.content.cloneNode(true).firstElementChild : tmpl_str.content.cloneNode(true).firstElementChild;
 				c.setAttribute('list',`list_${dataListMap.get(name)}`);
-			break;
-			case 'b':
-				c = tmpl_json.content.cloneNode(true).firstElementChild;
-				c.setAttribute('list','list_bool');
 			break;
 			case 's':
 				c = tmpl_str.content.cloneNode(true).firstElementChild;
@@ -376,7 +362,7 @@ function makeControl(v, name, def){
 		}
 	}
 	if (v===null || v===undefined){
-		if (def.type=='s'){
+		if (def.type!='j'){
 			c.value = "'null'";
 		}
 	} else {
@@ -484,7 +470,7 @@ function generate(){
 			v = vs[vi];
 			if (v==="'null'"){
 				v = null;
-			} else if (def.type==='j' || def.type==='dj' || def.type=='b'){
+			} else if (def.type==='j' || def.type==='dj'){
 				if (v.length===0){
 					v = null;
 				} else {
@@ -658,11 +644,7 @@ s[)extra co113[)invalid_key14[)[)
 		<button onclick='moveRow(1)' title='Move down'>⬇</button>
 	</td>
 </template>
-<datalist id='list_bool'>
-	<option>null</option>
-	<option>true</option>
-	<option>false</option>
-</datalist>
+
 </body>
 <script>
 	/*
