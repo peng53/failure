@@ -112,6 +112,7 @@ var mydata = [];
 var baseJson = null;
 var basePath = null;
 var mydefs;
+var dataListMap = new Map();
 function moveRow(dir){
 	let thisrow = event.target.parentElement.parentElement;
 	let allrows = thisrow.parentElement;
@@ -298,6 +299,7 @@ function parseDefs(deflines){
 	let lt,type,opts,help,name,path;
 	let pridel = ',';
 	let defs = new Map();
+	let dll;
 	for (const l of deflines){
 		lt = l.trim();
 		if (lt.length===0){
@@ -329,23 +331,42 @@ function parseDefs(deflines){
 				[type,name,path,opts,help] = lt.split(pridel);
 				defs.set(name,{type:'j', path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help});
 			break;
+			case 'd':
+				[type,name,path,opts,help] = lt.split(pridel);
+				dll = document.body.appendChild(document.createElement('datalist'));
+				dll.id = `list_${dataListMap.size}`;
+				dll.appendChild(new Option("'null'"));
+				opts.split('|').forEach(o=>dll.appendChild(new Option(o)));
+				dataListMap.set(name,dataListMap.size);
+				defs.set(name,{type:type, path:path, opts:null, help:help});
+			break;
 			case 'b':
 				[type,name,path,opts,help] = lt.split(pridel);
-				defs.set(name,{type:'j', path:path, opts:['true','false'], help:help});
+				defs.set(name,{type:'b', path:path, opts:null, help:help});
 			break;
 		}
 	}
 	return defs;
 }
-function makeControl(v, def){
+function makeControl(v, name, def){
 	let c;
 	if (def.opts){
 		c = tmpl_enum.content.cloneNode(true).firstElementChild;
 		for (const op of def.opts){
-			c.appendChild(document.createElement('option')).textContent = op;
+			//c.appendChild(document.createElement('option')).textContent = op;
+			c.appendChild(new Option(op));
 		}
 	} else {
-		switch (def.type){
+		switch (def.type[0]){
+			case 'd':
+				c = ((def.type[1]=='j') ? tmpl_json : tmpl_str).content.cloneNode(true).firstElementChild;
+				//c = (def.type[1]=='j') ? tmpl_json.content.cloneNode(true).firstElementChild : tmpl_str.content.cloneNode(true).firstElementChild;
+				c.setAttribute('list',`list_${dataListMap.get(name)}`);
+			break;
+			case 'b':
+				c = tmpl_json.content.cloneNode(true).firstElementChild;
+				c.setAttribute('list','list_bool');
+			break;
 			case 's':
 				c = tmpl_str.content.cloneNode(true).firstElementChild;
 			break;
@@ -355,11 +376,11 @@ function makeControl(v, def){
 		}
 	}
 	if (v===null || v===undefined){
-		if (def.type!='j'){
+		if (def.type=='s'){
 			c.value = "'null'";
 		}
 	} else {
-		if (def.type=='j'){
+		if (def.type=='j' || def.type=='dj'){
 			c.value = JSON.stringify(v);
 		} else {
 			c.value = v;
@@ -432,7 +453,7 @@ function build(){
 		i = 0;
 		for (const [name,def] of defs){
 			c = r.insertCell(-1);
-			ctrl = makeControl(dr[def.path],def);
+			ctrl = makeControl(dr[def.path],name,def);
 			ctrl.classList.add(`col-${i++}`);
 			c.appendChild(ctrl);
 		}
@@ -463,7 +484,7 @@ function generate(){
 			v = vs[vi];
 			if (v==="'null'"){
 				v = null;
-			} else if (def.type==='j'){
+			} else if (def.type==='j' || def.type==='dj' || def.type=='b'){
 				if (v.length===0){
 					v = null;
 				} else {
@@ -637,7 +658,11 @@ s[)extra co113[)invalid_key14[)[)
 		<button onclick='moveRow(1)' title='Move down'>⬇</button>
 	</td>
 </template>
-
+<datalist id='list_bool'>
+	<option>null</option>
+	<option>true</option>
+	<option>false</option>
+</datalist>
 </body>
 <script>
 	/*
