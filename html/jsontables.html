@@ -99,7 +99,6 @@ dialog {
 }
 </style>
 <script>
-'use strict';
 var mydata = [];
 var baseJson = null;
 var basePath = null;
@@ -156,7 +155,7 @@ function th_clicked(){
 	if (newVal===null){
 		return;
 	}
-	if (confirm(`Update all column #${ind} to >${newVal}<?`)){
+	if (confirm(`Update all column #${ind} to ${newVal}?`)){
 		for (const c of Array.from(mytable.querySelectorAll(`.col-${ind}`))){
 			c.value = newVal;
 		}
@@ -378,11 +377,27 @@ function makeControl(v, name, def){
 function traceJson(j,path){
 	const dpath = path.split('.');
 	let vnode = j;
+	let pcrumb;
+	let nodeMap;
 	for (const crumb of dpath){
-		if (vnode && (typeof vnode == 'object') && crumb in vnode){
+		if (crumb.startsWith('$')){
+			pcrumb = crumb.substr(1);
+			// this means we are in an array and need to select the correct element
+			//pcrumb = prompt(`Select node\n${vnode.map(ind=>ind[pcrumb]).join(', ')}`);
+			nodeMap = Array.from(vnode.entries()).map(([ind,node])=>`‣ ${ind}: ${node[pcrumb]}`).join('\n');
+			pcrumb = prompt(`Select node (default 0):\n${nodeMap}`,0);
+			if (!(pcrumb in vnode)){
+				alert(`Invalid option '${pcrumb}'. Using first option instead.`);
+				pcrumb = 0;
+			}
+			
+		} else {
+			pcrumb = crumb;
+		}
+		if (vnode && (typeof vnode == 'object') && pcrumb in vnode){
 			// vnode of the previous loop should always be an object
 			// because 'leaves' cannot be midpoints
-			vnode = vnode[crumb];
+			vnode = vnode[pcrumb];
 		} else {
 			console.error(`lost.. json does not have ${path}`);
 			return undefined;
@@ -549,11 +564,26 @@ function textareaFileDrop(event){
 		<fieldset class='rfieldset'>
 			<legend>Input Json Array</legend>
 			<textarea id='inputJson' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
-{"data":
-[{"string_key":"string1", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
-,{"string_key":"string2", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
-,{"string_key":"string3", "enum_string_key": null, "json_key":[1,2,3], "enum_number_key": null, "bool_key": null}
-]}
+{"data": {
+	"sectors": [
+		{
+			"rows": [
+				{"string_key":"string1", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
+				,{"string_key":"string2", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
+				,{"string_key":"string3", "enum_string_key": null, "json_key":[1,2,3], "enum_number_key": null, "bool_key": null}
+			],
+			"name": "type1"
+		}, 
+		{
+			"rows": [
+				{"string_key":"string4", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
+				,{"string_key":"string5", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
+			],
+			"name": "type2"
+		}
+	]
+	}
+}
 			</textarea>
 		</fieldset>
 
@@ -561,7 +591,7 @@ function textareaFileDrop(event){
 			<legend>Input Defs</legend>
 			<textarea id='inputDefs' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 @priDel=[)
-@basePath=data
+@basePath=data.sectors.$name.rows
 s[)string header[)string_key[)[)hover text
 s[)enum string[)enum_string_key[)a|b|c|d[)hover text
 j[)json header[)json_key[)[)hover text
@@ -631,10 +661,10 @@ s[)extra co113[)invalid_key14[)[)
 </select>
 </template>
 <template id='tmpl_str'>
-<input class='var' placeholder='{empty string}' onclick='var_clicked(this)'/>
+<input class='var' placeholder='{empty string}' onclick='var_clicked(this)'>
 </template>
 <template id='tmpl_json'>
-<input class='var' style='text-align: right' placeholder='null' onclick='var_clicked(this)' onblur='jsonInputCheck(this)'/>
+<input class='var' style='text-align: right' placeholder='null' onclick='var_clicked(this)' onblur='jsonInputCheck(this)'>
 </template>
 <template id='tmpl_ctrls'>
 	<td class='ctrlCol'>
@@ -646,15 +676,4 @@ s[)extra co113[)invalid_key14[)[)
 </template>
 
 </body>
-<script>
-	/*
-	 * 
-{
-	let x = tmpl_enum.content.cloneNode(true);
-	document.body.appendChild(x.firstElementChild);
-	x = tmpl_str.content.cloneNode(true);
-	document.body.appendChild(x.firstElementChild);
-}
-*/
-</script>
 </html>
