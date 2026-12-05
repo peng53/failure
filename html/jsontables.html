@@ -380,11 +380,28 @@ function traceJson(j,path){
 	let pcrumb;
 	let nodeMap;
 	for (const crumb of dpath){
-		if (crumb.startsWith('$')){
+		if (crumb==='?'){
+			nodeMap = Array.from(Object.keys(vnode));
+			if (nodeMap.length<1){
+				console.error(`Invalid path`);
+				alert('Path does not exist!');
+				return;
+			}
+			pcrumb = prompt(`Select node (default ${nodeMap[0]}):\n‣ ${nodeMap.join('\n‣ ')}`);
+			if (!(pcrumb in vnode)){
+				alert(`Invalid option '${pcrumb}'.\nUsing '${nodeMap[0]}' instead.`);
+				pcrumb = nodeMap[0];
+			}
+		} else if (crumb.startsWith('$')){
 			pcrumb = crumb.substr(1);
 			// this means we are in an array and need to select the correct element
 			//pcrumb = prompt(`Select node\n${vnode.map(ind=>ind[pcrumb]).join(', ')}`);
 			nodeMap = Array.from(vnode.entries()).map(([ind,node])=>`‣ ${ind}: ${node[pcrumb]}`).join('\n');
+			if (nodeMap.length<1){
+				console.error(`Invalid path`);
+				alert('Path does not exist!');
+				return;
+			}
 			pcrumb = prompt(`Select node (default 0):\n${nodeMap}`,0);
 			if (!(pcrumb in vnode)){
 				alert(`Invalid option '${pcrumb}'. Using first option instead.`);
@@ -565,10 +582,16 @@ function textareaFileDrop(event){
 			<legend>Input Json Array</legend>
 			<textarea id='inputJson' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 {"data": {
+	"cookies": [
+		{"rows":
+				[{"string_key":"cookies_only", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}],
+			"name": "cookie1"
+		}
+	],
 	"sectors": [
 		{
 			"rows": [
-				{"string_key":"string1", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
+				{"string_key":"typ1_str", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
 				,{"string_key":"string2", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
 				,{"string_key":"string3", "enum_string_key": null, "json_key":[1,2,3], "enum_number_key": null, "bool_key": null}
 			],
@@ -577,7 +600,7 @@ function textareaFileDrop(event){
 		{
 			"rows": [
 				{"string_key":"string4", "enum_string_key": "a", "json_key":1, "enum_number_key": 1, "bool_key": true}
-				,{"string_key":"string5", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
+				,{"string_key":"type2_string5", "enum_string_key": "b", "json_key":4, "enum_number_key": 2, "bool_key": false}
 			],
 			"name": "type2"
 		}
@@ -591,7 +614,7 @@ function textareaFileDrop(event){
 			<legend>Input Defs</legend>
 			<textarea id='inputDefs' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 @priDel=[)
-@basePath=data.sectors.$name.rows
+@basePath=data.?.$name.rows
 s[)string header[)string_key[)[)hover text
 s[)enum string[)enum_string_key[)a|b|c|d[)hover text
 j[)json header[)json_key[)[)hover text
