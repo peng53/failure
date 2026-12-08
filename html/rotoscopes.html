@@ -1,22 +1,30 @@
 <html>
 <style>
+body {
+	background: black;
+}
 table {
-
+	width: min(80vw, 80vh);
+	height: min(80vw, 80vh);
 }
 td {
 	text-align: center;
 }
 button {
-	width: 30px;
-	height: 30px;
+	/*width: 30px;
+	height: 30px;*/
+	width: 100%;
+	height: 100%;
+	background: orange;
+	border-radius: 20px;
 
 }
 .centerpiece {
-	width: 100%;	
+	width: 100%;
 }
 button[disabled] {
 		color: #fff;
-		border: none;
+		/*border: none;*/
 		background: none;
 		display: blank;
 }
@@ -119,6 +127,27 @@ class Roto {
 		}
 	}
 }
+
+function createRoto(mytable, rings, slices, freespot, pieces, classer){
+	// create underlying roto data
+	const x = new Roto(rings,slices,freespot,pieces,classer);
+	// create actual dom elements
+	let row = mytable.insertRow(-1);
+	// center row
+	row.insertCell(-1).textContent = 'C';
+	let xcen = row.insertCell(-1);
+	x.center.classList.add('centerpiece');
+	xcen.appendChild(x.center);
+	xcen.colSpan = slices;
+	// other rows
+	for (let r=0;r<x.rings;++r){
+		row = mytable.insertRow(-1);
+		row.insertCell(-1).textContent = r;
+		for (let s=0;s<x.slices;++s){
+			row.insertCell(-1).appendChild(x.ring[r][s]);
+		}
+	}
+}
 </script>
 <body>
 <table id='rototable'>
@@ -149,6 +178,10 @@ class Roto {
 	};
 	const mypieces = ['A♠','2♠','3♠','4♠','A♥','2♥','3♥','4♥','A♦','2♦','3♦','4♦','A♣','2♣','3♣','4♣'];
 	shuffleArray(mypieces);
+	createRoto(rototable, rings, slices,'JK',mypieces,classer);
+	/*
+	
+	
 	const x = new Roto(rings,slices,'JK',mypieces,classer);
 	//const x = Roto.Numeric(rings,slices);
 
@@ -168,6 +201,7 @@ class Roto {
 			row.insertCell(-1).appendChild(x.ring[r][s]);
 		}
 	}
+	*/
 }
 </script>
 </html>
