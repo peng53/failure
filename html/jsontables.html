@@ -28,7 +28,7 @@ td:first-child {
 	background: #f0ceff;
 	left: 0;
 }
-th:hover {
+th b:hover {
 	cursor: s-resize;
 }
 tr:hover {
@@ -97,6 +97,12 @@ dialog {
 	position: fixed;
 	bottom: 5px;
 }
+.thRS {
+	resize: horizontal;
+	overflow: auto;
+	max-width: 90vw;
+	min-width: 40px;
+}
 </style>
 <script>
 var mydata = [];
@@ -129,6 +135,7 @@ function cloneRow(){
 	let currindex = Array.prototype.indexOf.call(allrows.children, thisrow);
 	let clnrow = thisrow.cloneNode(true);
 	clnrow.addEventListener('keydown',rowBinds);
+	clnrow.addEventListener('paste',rowPaste);
 	for (let i=0; i<clnrow.children.length;++i){
 		clnrow.children[i].firstElementChild.value = thisrow.children[i].firstElementChild.value;
 	}
@@ -150,7 +157,9 @@ function deleteRow(){
 	allrows.removeChild(thisrow);
 }
 function th_clicked(){
-	let ind = Array.prototype.indexOf.call(event.target.parentElement.children,event.target);
+	//console.log(event.target.parentElement.parentElement.parentElement.parentElement.children,event.target.parentElement.parentElement);
+	//let ind = Array.prototype.indexOf.call(event.target.parentElement.parentElement.parentElement.parentElement.children,event.target.parentElement.parentElement);
+	let ind = event.target.dataset.col;
 	const newVal = prompt(`Enter new value for column #${ind}:`);
 	if (newVal===null){
 		return;
@@ -387,7 +396,7 @@ function traceJson(j,path){
 				alert('Path does not exist!');
 				return;
 			}
-			pcrumb = prompt(`Select node (default ${nodeMap[0]}):\n‣ ${nodeMap.join('\n‣ ')}`);
+			pcrumb = prompt(`Select node (default ${nodeMap[0]}):\n‣ ${nodeMap.join('\n‣ ')}`,nodeMap[0]);
 			if (!(pcrumb in vnode)){
 				alert(`Invalid option '${pcrumb}'.\nUsing '${nodeMap[0]}' instead.`);
 				pcrumb = nodeMap[0];
@@ -402,7 +411,7 @@ function traceJson(j,path){
 				alert('Path does not exist!');
 				return;
 			}
-			pcrumb = prompt(`Select node (default 0):\n${nodeMap}`,0);
+			pcrumb = prompt(`Select node ${pcrumb} (default 0):\n${nodeMap}`,0);
 			if (!(pcrumb in vnode)){
 				alert(`Invalid option '${pcrumb}'. Using first option instead.`);
 				pcrumb = 0;
@@ -437,7 +446,7 @@ function build(){
 	let tbl = mytable;
 	let tblb = tbl.querySelector('tbody');
 	let r = tbl.querySelector('tr');
-	let c,v,ctrl,i;
+	let c,ctrl,i;
 	if (basePath?.length>0){
 		try {
 			baseJson = JSON.parse(inputJson.value);
@@ -458,10 +467,14 @@ function build(){
 	inputJson.readOnly = inputDefs.readOnly = true;
 	for (const [name,def] of defs){
 		c = r.appendChild(document.createElement('th'));
-		c.addEventListener('click',th_clicked);
-		c.textContent = name;
+		ctrl = c.appendChild(document.createElement('div'));
+		ctrl.classList.add('thRS');
+		i = ctrl.appendChild(document.createElement('b'));
+		i.addEventListener('click',th_clicked);
+		i.textContent = name;
+		i.dataset.col = r.children.length-1;
 		if (def.help){
-			c.title = def.help;
+			i.title = def.help;
 		}
 	}
 	for (const dr of mydata){
@@ -545,7 +558,8 @@ function saveoutput(){
 	let b = new Blob([ta]);
 	let a = document.createElement('a');
 	a.href = URL.createObjectURL(b);
-	a.download = 'json_array.json';
+	let n = prompt('Save filename:','json_array.json');
+	a.download = n ?? 'json_array.json';
 	a.click();
 	URL.revokeObjectURL(a.href);
 }
@@ -564,7 +578,6 @@ function textareaFileDrop(event){
 		reader.readAsText(event.dataTransfer.files[0]);
 	}
 }
-
 </script>
 
 <body>
@@ -699,4 +712,7 @@ s[)extra co113[)invalid_key14[)[)
 </template>
 
 </body>
+<script>
+topfieldsets.style.height = '500px';
+</script>
 </html>
