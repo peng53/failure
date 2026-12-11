@@ -1,6 +1,22 @@
 <html>
 	<title>Json Tables</title>
 <style>
+body {
+	margin: 0;
+}
+#fsdetails {
+	padding: 5px;
+}
+#supercontainer {
+	display: grid;
+	grid-template-rows: min-content 1fr;
+	height: 100vh;
+	width: 100vw;
+}
+.overflowTable {
+	height: 100%;
+	overflow: auto;
+}
 #mytable thead th {
 	position: sticky;
 	top: 0;
@@ -21,7 +37,7 @@ tr:nth-child(even){
 }
 td,th {
 	border: 1px solid #fff;
-	min-width: 20px;
+	min-width: min(10vw, 75px);
 }
 td:first-child {
 	position: sticky;
@@ -32,7 +48,7 @@ th b:hover {
 	cursor: s-resize;
 }
 tr:hover {
-	background: #e2e8f0;
+	background: #c0dbff;
 }
 tr:focus-within {
 	background: #c9ffc9;
@@ -101,7 +117,7 @@ dialog {
 	resize: horizontal;
 	overflow: auto;
 	max-width: 90vw;
-	min-width: 40px;
+	min-width: min(10vw, 75px);
 }
 </style>
 <script>
@@ -531,7 +547,8 @@ function generate(){
 			vi++;
 		}
 	}
-	outputJson.value = JSON.stringify(baseJson ?? mydata ,null,2);
+	// if holding ctrl, only output array
+	outputJson.value = JSON.stringify((!event.ctrlKey && baseJson) ? baseJson : mydata ,null,2);
 	outputJson.classList.add('taUpdated');
 	fsdetails.open = true;
 }
@@ -581,10 +598,11 @@ function textareaFileDrop(event){
 </script>
 
 <body>
+<div id='supercontainer'>
 <details id='fsdetails' open>
 	<summary>Controls
 	<button onclick='build()'>Build</button>
-	<button onclick='generate()'>Generate</button>
+	<button onclick='generate()' title='Hold CTRL for array only'>Generate</button>
 	<button onclick='tabulate()'>Tabulate</button>
 	<button onclick='saveoutput()'>Save Output</button>
 	<button onclick='clearoutput()'>Clear Output</button>
@@ -657,12 +675,13 @@ s[)extra co113[)invalid_key14[)[)
 
 	</div>
 </details>
-
+<div class='overflowTable'>
 <table id='mytable'>
 	<thead><tr></tr></thead>
 	<tbody></tbody>
 </table>
-
+</div>
+</div>
 
 <dialog id='dia_help'>
 <h1>Help</h1>
@@ -683,8 +702,10 @@ s[)extra co113[)invalid_key14[)[)
 		</ul>
 	</li>
 	<li>Column headers allow mass assignment when clicked</li>
+	<li>Paste in any cell to fill multiple rows or columns</li>
+	<li>Use Tabulate to copy data as text</li>
 </ul></li>
-<li>Click Generate</li>
+<li>Click Generate (hold ctrl while clicking to only generate array)</li>
 <li>Click Save Output</li>
 </ol>
 <button onclick='this.parentElement.close()'>Hide</button>
