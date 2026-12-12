@@ -1,5 +1,7 @@
 <html>
-	<title>Json Tables</title>
+<head>
+<title>Json Tables</title>
+<meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline' object-src 'none' connect-src 'none' img-src 'none' frame-src 'none' style-src 'none' form-action 'none'">
 <style>
 body {
 	margin: 0;
@@ -20,12 +22,14 @@ body {
 #mytable thead th {
 	position: sticky;
 	top: 0;
+}
+th {
 	background: #9fb8cc;
 }
 th:first-child {
 	left: 0;
 	z-index: 101;
-	background: #4482b3 !important;
+	background: #4482b3;
 }
 #mytable {
 	overflow: auto;
@@ -38,6 +42,7 @@ tr:nth-child(even){
 td,th {
 	border: 1px solid #fff;
 	min-width: min(10vw, 75px);
+	vertical-align: middle;
 }
 td:first-child {
 	position: sticky;
@@ -113,7 +118,7 @@ dialog {
 	position: fixed;
 	bottom: 5px;
 }
-.thRS {
+.rs {
 	resize: horizontal;
 	overflow: auto;
 	max-width: 90vw;
@@ -312,10 +317,11 @@ function parseDefs(deflines){
 	m[)mult header[)mult_key[)option1&option2[)hover text
 	
 	*/
-	let lt,type,opts,help,name,path;
+	let lt,type,opts,help,name,path,tag;
 	let pridel = ',';
 	let defs = new Map();
 	let dll;
+	let allStyles = [];
 	for (const l of deflines){
 		lt = l.trim();
 		if (lt.length===0){
@@ -336,31 +342,37 @@ function parseDefs(deflines){
 					case '@basePath':
 						basePath = opts;
 					break;
+					case '@style':
+						allStyles.push(opts);
+					break;
 				}
 			break;
 			case 's':
-				[type,name,path,opts,help] = lt.split(pridel);
-				defs.set(name,{type:type, path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help});
+				[type,name,path,opts,help,tag] = lt.split(pridel);
+				defs.set(name,{type:type, path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help, tag: tag});
 			break;
 			case 'n':
 			case 'j':
-				[type,name,path,opts,help] = lt.split(pridel);
-				defs.set(name,{type:'j', path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help});
+				[type,name,path,opts,help,tag] = lt.split(pridel);
+				defs.set(name,{type:'j', path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help, tag: tag});
 			break;
 			case 'd':
-				[type,name,path,opts,help] = lt.split(pridel);
+				[type,name,path,opts,help,tag] = lt.split(pridel);
 				dll = document.body.appendChild(document.createElement('datalist'));
 				dll.id = `list_${dataListMap.size}`;
 				dll.appendChild(new Option("'null'"));
 				opts.split('|').forEach(o=>dll.appendChild(new Option(o)));
 				dataListMap.set(name,dataListMap.size);
-				defs.set(name,{type:type, path:path, opts:null, help:help});
+				defs.set(name,{type:type, path:path, opts:null, help:help, tag: tag});
 			break;
 			case 'b':
-				[type,name,path,opts,help] = lt.split(pridel);
-				defs.set(name,{type:'j', path:path, opts:['true','false'], help:help});
+				[type,name,path,opts,help,tag] = lt.split(pridel);
+				defs.set(name,{type:'j', path:path, opts:['true','false'], help:help, tag:tag});
 			break;
 		}
+	}
+	if (allStyles){
+		document.head.appendChild(document.createElement('style')).textContent = allStyles.join('');
 	}
 	return defs;
 }
@@ -484,7 +496,10 @@ function build(){
 	for (const [name,def] of defs){
 		c = r.appendChild(document.createElement('th'));
 		ctrl = c.appendChild(document.createElement('div'));
-		ctrl.classList.add('thRS');
+		ctrl.classList.add('rs');
+		if (def.tag){
+			c.classList.add(def.tag);
+		}
 		i = ctrl.appendChild(document.createElement('b'));
 		i.addEventListener('click',th_clicked);
 		i.textContent = name;
@@ -596,7 +611,7 @@ function textareaFileDrop(event){
 	}
 }
 </script>
-
+</head>
 <body>
 <div id='supercontainer'>
 <details id='fsdetails' open>
@@ -609,9 +624,8 @@ function textareaFileDrop(event){
 	<button onclick='dia_help.show()'>Help</button>
 	</summary>
 	<div id='topfieldsets'>
-		<fieldset class='rfieldset'>
-			<legend>Input Json Array</legend>
-			<textarea id='inputJson' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
+<fieldset class='rfieldset'><legend>Input Json Array</legend>
+<textarea id='inputJson' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 {"data": {
 	"cookies": [
 		{"rows":
@@ -638,18 +652,18 @@ function textareaFileDrop(event){
 	]
 	}
 }
-			</textarea>
-		</fieldset>
+</textarea></fieldset>
 
-		<fieldset class='rfieldset'>
-			<legend>Input Defs</legend>
-			<textarea id='inputDefs' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
+<fieldset class='rfieldset'><legend>Input Defs</legend>
+<textarea id='inputDefs' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 @priDel=[)
 @basePath=data.?.$name.rows
-s[)string header[)string_key[)[)hover text
-s[)enum string[)enum_string_key[)a|b|c|d[)hover text
+@style=.enum {background:green;color:#fff} .enum .rs {width:100px}
+@style=.long .rs {width: 300px}
+s[)string header[)string_key[)[)hover text[)long
+s[)enum string[)enum_string_key[)a|b|c|d[)hover text[)enum
 j[)json header[)json_key[)[)hover text
-j[)enum number[)enum_number_key[)1|2|3|4[)hover text
+j[)enum number[)enum_number_key[)1|2|3|4[)hover text[)enum
 b[)bool header[)bool_key[)[)hover text
 s[)extra co1[)invalid_key1[)[)
 s[)extra co11[)invalid_key2[)[)
@@ -665,13 +679,11 @@ s[)extra co110[)invalid_key11[)[)
 s[)extra co111[)invalid_key12[)[)
 s[)extra co112[)invalid_key13[)[)
 s[)extra co113[)invalid_key14[)[)
-			</textarea>
-		</fieldset>
+</textarea></fieldset>
 
-		<fieldset>
-			<legend>Output Json Array</legend>
-			<textarea id='outputJson' spellcheck='false'></textarea>
-		</fieldset>
+<fieldset><legend>Output Json Array</legend>
+	<textarea id='outputJson' spellcheck='false'></textarea>
+</fieldset>
 
 	</div>
 </details>
