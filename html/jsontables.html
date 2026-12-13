@@ -10,21 +10,16 @@ body {
 	padding: 5px;
 }
 #supercontainer {
-	display: grid;
 	grid-template-rows: min-content 1fr;
 	height: 100vh;
 	width: 100vw;
 }
 .overflowTable {
 	height: 100%;
-	overflow: auto;
 }
 #mytable thead th {
 	position: sticky;
 	top: 0;
-}
-th {
-	background: #9fb8cc;
 }
 th:first-child {
 	left: 0;
@@ -32,12 +27,13 @@ th:first-child {
 	background: #4482b3;
 }
 #mytable {
-	overflow: auto;
 	border-collapse: collapse;
-	min-width: 100%;
 }
 tr:nth-child(even){
 	background: #eee;
+}
+th {
+	background: #9fb8cc;
 }
 td,th {
 	border: 1px solid #fff;
@@ -48,6 +44,47 @@ td:first-child {
 	position: sticky;
 	background: #f0ceff;
 	left: 0;
+}
+#topfieldsets, #mytable, #topfieldsets textarea, .var {
+	width: 100%;
+}
+#topfieldsets textarea, .var {
+	height: 100%;
+	padding: 4px 2px;
+	background: none;
+	border: none;
+}
+.var:invalid {
+	background: #ff9c9c;
+}
+#topfieldsets, .rs, .overflowTable {
+	overflow: auto;
+}
+#topfieldsets, .ctrlCol, #supercontainer {
+	display: grid;
+}
+#topfieldsets {
+	grid-template-columns: 1fr 1fr 1fr;
+	resize: vertical;
+	min-height: 125px;
+	max-height: 90vh;
+	background: aliceblue;
+}
+#topfieldsets textarea {
+	resize: none;
+	white-space: pre;
+}
+.rs {
+	resize: horizontal;
+	max-width: 90vw;
+	min-width: min(10vw, 75px);
+}
+.ctrlCol {
+	grid-template-columns:repeat(4, 1fr);
+}
+dialog {
+	position: fixed;
+	bottom: 5px;
 }
 th b:hover {
 	cursor: s-resize;
@@ -64,65 +101,12 @@ td:hover {
 tr:hover,td:hover,tr:focus-within {
 	transition: background 500ms;
 }
-.var {
-	width: 100%;
-	background: none;
-	border: none;
-	padding: 4px 2px;
-}
 .var:focus {
 	background: #77ff6b;
-}
-.var:invalid {
-	background: #ff9c9c;
-}
-#topfieldsets {
-	display: grid;
-	grid-template-columns: 1fr 1fr 1fr;
-	width: calc(100vw - 2em);
-	resize: vertical;
-	min-height: 125px;
-	max-height: 90vh;
-	overflow: auto;
-	background: aliceblue;
-}
-#topfieldsets textarea {
-	width: 100%;
-	height: 100%;
-	resize: none;
-	min-height: 100%;
-	white-space: pre;
-	padding: 2px;
-	border: 0;
-	background: none;
 }
 .taUpdated {
 	outline: 1px solid green;
 	transition: outline 500ms;
-}
-.ctrlCol {
-	display:grid;
-	grid-template-columns:repeat(4, 1fr);
-}
-.ctrlCol button {
-	border-width: 1px 0 1px 0;
-	border-radius: 6px;
-}
-.ctrlCol button:first-child {
-	border-left-width: 1px;
-}
-.ctrlCol button:last-child {
-	border-right-width: 1px;
-}
-dialog {
-	position: fixed;
-	bottom: 5px;
-}
-.rs {
-	resize: horizontal;
-	overflow: auto;
-	max-width: 90vw;
-	min-width: min(10vw, 75px);
 }
 </style>
 <script>
@@ -310,11 +294,7 @@ function parseDefs(deflines){
 	m[)mult header[)mult_key[)option1&option2[)hover text
 	
 	*/
-	let lt,type,opts,help,name,path,tag;
-	let pridel = ',';
-	let defs = new Map();
-	let dll;
-	let allStyles = [];
+	let lt,type,opts,help,name,path,tag,dll,pridel = ',',defs = new Map(),allStyles = [];
 	for (const l of deflines){
 		lt = l.trim();
 		if (lt.length===0){
@@ -390,7 +370,6 @@ function traceJson(j,path){
 		} else if (crumb.startsWith('$')){
 			pcrumb = crumb.substr(1);
 			// this means we are in an array and need to select the correct element
-			//pcrumb = prompt(`Select node\n${vnode.map(ind=>ind[pcrumb]).join(', ')}`);
 			nodeMap = Array.from(vnode.entries()).map(([ind,node])=>`‣ ${ind}: ${node[pcrumb]}`).join('\n');
 			if (nodeMap.length<1){
 				console.error(`Invalid path`);
@@ -467,16 +446,25 @@ function build(){
 		alert('Already built');
 		return;
 	}
-	let defs = parseDefs(inputDefs.value.split('\n'));
-	if (defs.size<1){
+	mydefs = parseDefs(inputDefs.value.split('\n'));
+	if (mydefs.size<1){
 		alert('No valid defs!');
 		return;
 	}
-	mydefs = defs;
-	let tbl = mytable;
-	let tblb = tbl.querySelector('tbody');
-	let r = tbl.querySelector('tr');
-	let c,ctrl,i;
+	try {
+		/*if (basePath?.length>0){
+			//baseJson = JSON.parse(inputJson.value);
+			//mydata = traceJson(baseJson,basePath);
+			mydata = traceJson(baseJson = JSON.parse(inputJson.value),basePath);
+		} else {
+			mydata = JSON.parse(inputJson.value);
+		}*/
+		mydata = (basePath?.length) ? traceJson(baseJson = JSON.parse(inputJson.value),basePath) : JSON.parse(inputJson.value);
+	} catch (error){
+		alert(`Invalid json in input ${error}`);
+		return;
+	}
+	/*
 	if (basePath?.length>0){
 		try {
 			baseJson = JSON.parse(inputJson.value);
@@ -493,10 +481,10 @@ function build(){
 			return;
 		}
 	}
-	event.target.hidden = true;
-	inputJson.readOnly = inputDefs.readOnly = true;
-
-	for (const [name,def] of defs){
+	*/
+	const tbl = mytable, tblb = document.createElement('tbody');
+	let r = tbl.querySelector('tr'), c,ctrl,i;
+	for (const [name,def] of mydefs){
 		c = r.appendChild(document.createElement('th'));
 		ctrl = c.appendChild(document.createElement('div'));
 		ctrl.classList.add('rs');
@@ -511,15 +499,16 @@ function build(){
 			i.title = def.help;
 		}
 	}
-	tRow = createTemplateRow(defs);
+	tRow = createTemplateRow(mydefs);
 	for (const dr of mydata){
 		r = tRow.cloneNode(true);
 		r.addEventListener('keydown',rowBinds);
 		r.addEventListener('paste', rowPaste);
-		fillRow(r,dr,defs);
+		fillRow(r,dr,mydefs);
 		tblb.appendChild(r);
 	}
-	fsdetails.open = false;
+	fsdetails.open = !(event.target.hidden = inputJson.readOnly = inputDefs.readOnly = true);
+	tbl.appendChild(tblb);
 	tbl.parentElement.scrollLeft = 0;
 }
 
@@ -682,7 +671,7 @@ s[)extra co113[)invalid_key14[)[)
 
 </div>
 </details>
-<div class='overflowTable'><table id='mytable'><thead><tr></tr></thead><tbody></tbody></table></div>
+<div class='overflowTable'><table id='mytable'><thead><tr></tr></thead></table></div>
 </div>
 
 <dialog id='dia_help'>
