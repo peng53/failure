@@ -126,16 +126,13 @@ dialog {
 }
 </style>
 <script>
-var mydata = [];
-var baseJson = null;
-var basePath = null;
-var mydefs;
-var dataListMap = new Map();
+var mydata = [], baseJson = null, basePath = null, mydefs, dataListMap = new Map();
+var tRow;
 function moveRow(dir){
-	let thisrow = event.target.parentElement.parentElement;
-	let allrows = thisrow.parentElement;
-	let currindex = Array.prototype.indexOf.call(allrows.children, thisrow);
-	let newpos = currindex+dir;
+	const thisrow = event.target.parentElement.parentElement,
+		allrows = thisrow.parentElement,
+		currindex = Array.prototype.indexOf.call(allrows.children, thisrow),
+		newpos = currindex+dir;
 	if (newpos<0 || newpos>=allrows.children.length){
 		// this node cannot move
 		console.log('this is last or first node');
@@ -154,16 +151,14 @@ function cloneRow(){
 	let thisrow = event.target.parentElement.parentElement;
 	let allrows = thisrow.parentElement;
 	let currindex = Array.prototype.indexOf.call(allrows.children, thisrow);
-	let clnrow = thisrow.cloneNode(true);
-	clnrow.addEventListener('keydown',rowBinds);
-	clnrow.addEventListener('paste',rowPaste);
-	for (let i=0; i<clnrow.children.length;++i){
-		clnrow.children[i].firstElementChild.value = thisrow.children[i].firstElementChild.value;
-	}
-	thisrow.insertAdjacentElement('afterend',clnrow);
 	// clone in mydata
 	const jcopy = structuredClone(mydata[currindex]);
 	mydata.splice(currindex+1, 0, jcopy);
+	let clnrow =tRow.cloneNode(true);
+	clnrow.addEventListener('keydown',rowBinds);
+	clnrow.addEventListener('paste', rowPaste);
+	fillRow(clnrow,mydata[currindex+1],mydefs);
+	thisrow.insertAdjacentElement('afterend',clnrow);
 }
 function deleteRow(){
 	let thisrow = event.target.parentElement.parentElement;
@@ -178,8 +173,6 @@ function deleteRow(){
 	allrows.removeChild(thisrow);
 }
 function th_clicked(){
-	//console.log(event.target.parentElement.parentElement.parentElement.parentElement.children,event.target.parentElement.parentElement);
-	//let ind = Array.prototype.indexOf.call(event.target.parentElement.parentElement.parentElement.parentElement.children,event.target.parentElement.parentElement);
 	let ind = event.target.dataset.col;
 	const newVal = prompt(`Enter new value for column #${ind}:`);
 	if (newVal===null){
@@ -376,41 +369,6 @@ function parseDefs(deflines){
 	}
 	return defs;
 }
-function makeControl(v, name, def){
-	let c;
-	if (def.opts){
-		c = tmpl_enum.content.cloneNode(true).firstElementChild;
-		for (const op of def.opts){
-			c.appendChild(new Option(op));
-		}
-	} else {
-		switch (def.type[0]){
-			case 'd':
-				c = ((def.type[1]=='j') ? tmpl_json : tmpl_str).content.cloneNode(true).firstElementChild;
-				c.setAttribute('list',`list_${dataListMap.get(name)}`);
-			break;
-			case 's':
-				c = tmpl_str.content.cloneNode(true).firstElementChild;
-			break;
-			case 'j':
-				c = tmpl_json.content.cloneNode(true).firstElementChild;
-			break;
-		}
-	}
-	if (v===null || v===undefined){
-		if (def.type!='j'){
-			c.value = "'null'";
-		}
-	} else {
-		if (def.type=='j' || def.type=='dj'){
-			c.value = JSON.stringify(v);
-		} else {
-			c.value = v;
-		}
-	}
-	return c;
-}
-
 function traceJson(j,path){
 	const dpath = path.split('.');
 	let vnode = j;
@@ -460,6 +418,50 @@ function traceJson(j,path){
 	return vnode;
 }
 
+function createTemplateRow(defs){
+	const rtemp = document.createElement('tr');
+	let c, cell,i=0;
+	for (const [name,def] of defs){
+		if (def.opts){
+			c = tmpl_enum.content.cloneNode(true).firstElementChild;
+			for (const op of def.opts){
+				c.appendChild(new Option(op));
+			}
+		} else {
+			switch (def.type[0]){
+				case 'd':
+					c = ((def.type[1]=='j') ? tmpl_json : tmpl_str).content.cloneNode(true).firstElementChild;
+					c.setAttribute('list',`list_${dataListMap.get(name)}`);
+				break;
+				case 's':
+					c = tmpl_str.content.cloneNode(true).firstElementChild;
+				break;
+				case 'j':
+					c = tmpl_json.content.cloneNode(true).firstElementChild;
+				break;
+			}
+		}
+		c.classList.add(`col-${i++}`);
+		cell = rtemp.insertCell(-1);
+		cell.appendChild(c);
+		rtemp.appendChild(cell);
+	}
+	rtemp.appendChild(tmpl_ctrls.cloneNode(true).content);
+	return rtemp;
+}
+function fillRow(row,rowData,defs){
+	let i=0,v;
+	for (const [name,def] of defs){
+		v = rowData[def.path] ?? null;
+		if (v!=null && def.type.endsWith('j')){
+			v = JSON.stringify(v);
+		} else if (v===null){
+			v = "'null'";
+		}
+		row.children[i++].querySelector('.var').value = v;
+	}
+}
+
 function build(){
 	if (mydata.length){
 		alert('Already built');
@@ -493,6 +495,7 @@ function build(){
 	}
 	event.target.hidden = true;
 	inputJson.readOnly = inputDefs.readOnly = true;
+
 	for (const [name,def] of defs){
 		c = r.appendChild(document.createElement('th'));
 		ctrl = c.appendChild(document.createElement('div'));
@@ -508,20 +511,16 @@ function build(){
 			i.title = def.help;
 		}
 	}
+	tRow = createTemplateRow(defs);
 	for (const dr of mydata){
-		r = tblb.insertRow(-1);
+		r = tRow.cloneNode(true);
 		r.addEventListener('keydown',rowBinds);
 		r.addEventListener('paste', rowPaste);
-		i = 0;
-		for (const [name,def] of defs){
-			c = r.insertCell(-1);
-			ctrl = makeControl(dr[def.path],name,def);
-			ctrl.classList.add(`col-${i++}`);
-			c.appendChild(ctrl);
-		}
-		c = r.appendChild(tmpl_ctrls.cloneNode(true).content);
+		fillRow(r,dr,defs);
+		tblb.appendChild(r);
 	}
 	fsdetails.open = false;
+	tbl.parentElement.scrollLeft = 0;
 }
 
 function generate(){
@@ -546,7 +545,7 @@ function generate(){
 			v = vs[vi];
 			if (v==="'null'"){
 				v = null;
-			} else if (def.type==='j' || def.type==='dj'){
+			} else if (def.type.endsWith('j')){
 				if (v.length===0){
 					v = null;
 				} else {
@@ -653,7 +652,6 @@ function textareaFileDrop(event){
 	}
 }
 </textarea></fieldset>
-
 <fieldset class='rfieldset'><legend>Input Defs</legend>
 <textarea id='inputDefs' ondrop='textareaFileDrop(event)' ondragover='event.preventDefault()' spellcheck='false'>
 @priDel=[)
@@ -680,19 +678,11 @@ s[)extra co111[)invalid_key12[)[)
 s[)extra co112[)invalid_key13[)[)
 s[)extra co113[)invalid_key14[)[)
 </textarea></fieldset>
+<fieldset><legend>Output Json Array</legend><textarea id='outputJson' spellcheck='false'></textarea></fieldset>
 
-<fieldset><legend>Output Json Array</legend>
-	<textarea id='outputJson' spellcheck='false'></textarea>
-</fieldset>
-
-	</div>
-</details>
-<div class='overflowTable'>
-<table id='mytable'>
-	<thead><tr></tr></thead>
-	<tbody></tbody>
-</table>
 </div>
+</details>
+<div class='overflowTable'><table id='mytable'><thead><tr></tr></thead><tbody></tbody></table></div>
 </div>
 
 <dialog id='dia_help'>
@@ -724,25 +714,10 @@ s[)extra co113[)invalid_key14[)[)
 </dialog>
 
 <!--- template selection -->
-<template id='tmpl_enum'>
-<select class='var' style='text-align:center'>
-	<option>'null'</option>
-</select>
-</template>
-<template id='tmpl_str'>
-<input class='var' placeholder='{empty string}' onclick='var_clicked(this)'>
-</template>
-<template id='tmpl_json'>
-<input class='var' style='text-align: right' placeholder='null' onclick='var_clicked(this)' onblur='jsonInputCheck(this)'>
-</template>
-<template id='tmpl_ctrls'>
-	<td class='ctrlCol'>
-		<button onclick='moveRow(-1)' title='Move up'>⬆</button>
-		<button onclick='deleteRow()' title='Delete'>🗑</button>
-		<button onclick='cloneRow()' title='Clone'>👯</button>
-		<button onclick='moveRow(1)' title='Move down'>⬇</button>
-	</td>
-</template>
+<template id='tmpl_enum'><select class='var' style='text-align:center'><option>'null'</option></select></template>
+<template id='tmpl_str'><input class='var' placeholder='{empty string}' onclick='var_clicked(this)'></template>
+<template id='tmpl_json'><input class='var' style='text-align: right' placeholder='null' onclick='var_clicked(this)' onblur='jsonInputCheck(this)'></template>
+<template id='tmpl_ctrls'><td class='ctrlCol'><button onclick='moveRow(-1)' title='Move up'>⬆</button><button onclick='deleteRow()' title='Delete'>🗑</button><button onclick='cloneRow()' title='Clone'>👯</button><button onclick='moveRow(1)' title='Move down'>⬇</button></td></template>
 
 </body>
 <script>
