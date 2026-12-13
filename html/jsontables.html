@@ -134,17 +134,22 @@ function moveRow(dir){
 	[mydata[currindex],mydata[newpos]] = [mydata[newpos],mydata[currindex]];
 }
 function cloneRow(){
-	const thisrow = event.target.parentElement.parentElement,
-		allrows = thisrow.parentElement,
-		currindex = Array.prototype.indexOf.call(allrows.children, thisrow),
-		jcopy = structuredClone(mydata[currindex]);
-	// clone in mydata
-	mydata.splice(currindex+1, 0, jcopy);
-	const clnrow = tRow.cloneNode(true);
-	clnrow.addEventListener('keydown',rowBinds);
-	clnrow.addEventListener('paste', rowPaste);
-	fillRow(clnrow,mydata[currindex+1]);
-	thisrow.insertAdjacentElement('afterend',clnrow);
+	const thisrow = event.target.parentElement.parentElement;
+	if (event.shiftKey && presetSelect.value.length>0){
+		return newRowFromPresetKB(thisrow,presetSelect.value);
+	} else {
+		const allrows = thisrow.parentElement,
+			currindex = Array.prototype.indexOf.call(allrows.children, thisrow),
+			jcopy = structuredClone(mydata[currindex]);
+		// clone in mydata
+		mydata.splice(currindex+1, 0, jcopy);
+		const clnrow = tRow.cloneNode(true);
+		clnrow.addEventListener('keydown',rowBinds);
+		clnrow.addEventListener('paste', rowPaste);
+		fillRow(clnrow,mydata[currindex+1]);
+		thisrow.insertAdjacentElement('afterend',clnrow);
+		return clnrow;
+	}
 }
 function deleteRow(){
 	const thisrow = event.target.parentElement.parentElement,
@@ -170,7 +175,8 @@ function th_clicked(){
 		}
 	}
 }
-function newRowFromPresetKB(atrow){
+function newRowFromPresetKB(atrow,name){
+	/*
 	const rownum = Array.prototype.indexOf.call(atrow.parentElement.children,atrow)+1,
 		nodeMap = [],
 		choices = Array.from(presets.keys());
@@ -185,6 +191,9 @@ function newRowFromPresetKB(atrow){
 		newRowFromPresetKB_last = name;
 		newRowFromPreset(rownum, name)?.querySelector('.var').focus();
 	}
+	*/
+	const rownum = Array.prototype.indexOf.call(atrow.parentElement.children,atrow)+1;
+	return newRowFromPreset(rownum, name);
 }
 
 function rowBinds(ev){
@@ -204,11 +213,13 @@ function rowBinds(ev){
 					dir = 1;
 					break;
 				case 'Insert':
-					if (ev.shiftKey){
-						newRowFromPresetKB(p);
+					/*
+					if (ev.shiftKey && presetSelect.value.length>0){
+						newRowFromPresetKB(p,presetSelect.value);
 					} else {
 						cloneRow();
-					}
+					}*/
+					cloneRow().querySelector('.var').focus();
 					return;
 					break;
 				case 'Delete':
@@ -472,16 +483,16 @@ function newRowFromPreset(newpos,name){
 	mytable.querySelector('tbody').children[newpos-1].insertAdjacentElement('afterend',newrow);
 	return newrow;
 }
+/*
 function presetChange(){
 	if (event.target.value.length!=''){
 		newRowFromPreset(mydata.length,event.target.value);
 	}
-}
+}*/
 function presetKD(){
-	if (event.key=='Enter'){
-		return presetChange();
-	} else if (event.key!=' '){
-		event.preventDefault();
+	if (event.key=='Enter' && event.target.value.length>0){
+		//return presetChange();
+		newRowFromPreset(mydata.length,event.target.value);
 	}
 }
 
@@ -532,9 +543,12 @@ function build(){
 	tbl.appendChild(tblb);
 	tbl.parentElement.scrollLeft = 0;
 	if (presets.size){
-		let prs = event.target.parentElement.appendChild(document.createElement('select'));
+		let prs = presetSelect;
+		//event.target.parentElement.appendChild(document.createElement('select'));
+		prs.hidden = false;
 		prs.appendChild(new Option('-New row-',''));
-		prs.addEventListener('change',presetChange);
+		//prs.id = 'presetSelect';
+		//prs.addEventListener('change',presetChange);
 		prs.addEventListener('keydown',presetKD);
 		for (const name of presets.keys()){
 			prs.appendChild(new Option(name));
@@ -639,6 +653,7 @@ function textareaFileDrop(event){
 	<button onclick='saveoutput()'>Save Output</button>
 	<button onclick='clearoutput()'>Clear Output</button>
 	<button onclick='dia_help.show()'>Help</button>
+	<select hidden id='presetSelect'></select>
 	</summary>
 	<div id='topfieldsets'>
 <fieldset class='rfieldset'><legend>Input Json Array</legend>
@@ -721,6 +736,7 @@ s[)extra co113[)invalid_key14[)[)
 		<li><kbd>Up</kbd>/<kbd>Down</kbd> to select up or down</li>
 		<li><kbd>Shift</kbd>+<kbd>Up</kbd>/<kbd>Down</kbd> to move row up or down</li>
 		<li><kbd>Insert</kbd> to clone current row</li>
+		<li><kbd>Shift</kbd>+<kbd>Insert</kbd> to create preset row</li>
 		<li><kbd>Delete</kbd> to delete current row</li>
 		</ul>
 	</li>
@@ -738,7 +754,7 @@ s[)extra co113[)invalid_key14[)[)
 <template id='tmpl_enum'><select class='var' style='text-align:center'><option>'null'</option></select></template>
 <template id='tmpl_str'><input class='var' placeholder='{empty string}' onclick='var_clicked(this)'></template>
 <template id='tmpl_json'><input class='var' style='text-align: right' placeholder='null' onclick='var_clicked(this)' onblur='jsonInputCheck(this)'></template>
-<template id='tmpl_ctrls'><td class='ctrlCol'><button onclick='moveRow(-1)' title='Move up'>⬆</button><button onclick='deleteRow()' title='Delete'>🗑</button><button onclick='cloneRow()' title='Clone'>👯</button><button onclick='moveRow(1)' title='Move down'>⬇</button></td></template>
+<template id='tmpl_ctrls'><td class='ctrlCol'><button onclick='moveRow(-1)' title='Move up'>⬆</button><button onclick='deleteRow()' title='Delete'>🗑</button><button onclick='cloneRow()' title='Clone; Shift+click to use preset'>👯</button><button onclick='moveRow(1)' title='Move down'>⬇</button></td></template>
 
 </body>
 <script>
