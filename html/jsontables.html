@@ -113,7 +113,7 @@ select:focus {
 }
 </style>
 <script>
-var mydata = [], baseJson = null, basePath = null, dataListMap = new Map(), mydefs, tRow, presets;
+var mydata = [], baseJson = null, basePath = null, dataListMap = new Map(), mydefs, tRow, presets, newRowFromPresetKB_last;
 function moveRow(dir){
 	const thisrow = event.target.parentElement.parentElement,
 		allrows = thisrow.parentElement,
@@ -170,6 +170,23 @@ function th_clicked(){
 		}
 	}
 }
+function newRowFromPresetKB(atrow){
+	const rownum = Array.prototype.indexOf.call(atrow.parentElement.children,atrow)+1,
+		nodeMap = [],
+		choices = Array.from(presets.keys());
+	for (const [i,name] of choices.entries()){
+		nodeMap.push(`[${i}] ${name}`);
+	}
+	let name = prompt('Select preset:\n'+nodeMap.join('\n'),newRowFromPresetKB_last??'');
+	if (!presets.has(name) && parseInt(name) in choices){
+		name = choices[parseInt(name)];
+	}
+	if (presets.has(name)){
+		newRowFromPresetKB_last = name;
+		newRowFromPreset(rownum, name)?.querySelector('.var').focus();
+	}
+}
+
 function rowBinds(ev){
 	const cur = ev.target,
 		p = cur.parentElement.parentElement;
@@ -187,7 +204,11 @@ function rowBinds(ev){
 					dir = 1;
 					break;
 				case 'Insert':
-					cloneRow();
+					if (ev.shiftKey){
+						newRowFromPresetKB(p);
+					} else {
+						cloneRow();
+					}
 					return;
 					break;
 				case 'Delete':
@@ -449,6 +470,7 @@ function newRowFromPreset(newpos,name){
 	newrow.addEventListener('keydown',rowBinds);
 	newrow.addEventListener('paste', rowPaste);
 	mytable.querySelector('tbody').children[newpos-1].insertAdjacentElement('afterend',newrow);
+	return newrow;
 }
 function presetChange(){
 	if (event.target.value.length!=''){
