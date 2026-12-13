@@ -110,8 +110,7 @@ tr:hover,td:hover,tr:focus-within {
 }
 </style>
 <script>
-var mydata = [], baseJson = null, basePath = null, mydefs, dataListMap = new Map();
-var tRow;
+var mydata = [], baseJson = null, basePath = null, dataListMap = new Map(), mydefs, tRow;
 function moveRow(dir){
 	const thisrow = event.target.parentElement.parentElement,
 		allrows = thisrow.parentElement,
@@ -132,33 +131,33 @@ function moveRow(dir){
 	[mydata[currindex],mydata[newpos]] = [mydata[newpos],mydata[currindex]];
 }
 function cloneRow(){
-	let thisrow = event.target.parentElement.parentElement;
-	let allrows = thisrow.parentElement;
-	let currindex = Array.prototype.indexOf.call(allrows.children, thisrow);
+	const thisrow = event.target.parentElement.parentElement,
+		allrows = thisrow.parentElement,
+		currindex = Array.prototype.indexOf.call(allrows.children, thisrow),
+		jcopy = structuredClone(mydata[currindex]);
 	// clone in mydata
-	const jcopy = structuredClone(mydata[currindex]);
 	mydata.splice(currindex+1, 0, jcopy);
-	let clnrow =tRow.cloneNode(true);
+	const clnrow = tRow.cloneNode(true);
 	clnrow.addEventListener('keydown',rowBinds);
 	clnrow.addEventListener('paste', rowPaste);
-	fillRow(clnrow,mydata[currindex+1],mydefs);
+	fillRow(clnrow,mydata[currindex+1]);
 	thisrow.insertAdjacentElement('afterend',clnrow);
 }
 function deleteRow(){
-	let thisrow = event.target.parentElement.parentElement;
-	let allrows = thisrow.parentElement;
+	const thisrow = event.target.parentElement.parentElement,
+		allrows = thisrow.parentElement;
 	if (allrows.children.length<=1){
 		alert("Can't remove only row!");
 		return;
 	}
-	let currindex = Array.prototype.indexOf.call(allrows.children, thisrow);
-	let removed = mydata.splice(currindex, 1);
+	const currindex = Array.prototype.indexOf.call(allrows.children, thisrow),
+		removed = mydata.splice(currindex, 1);
 	console.log(removed);
 	allrows.removeChild(thisrow);
 }
 function th_clicked(){
-	let ind = event.target.dataset.col;
-	const newVal = prompt(`Enter new value for column #${ind}:`);
+	const ind = event.target.dataset.col,
+		newVal = prompt(`Enter new value for column #${ind}:`);
 	if (newVal===null){
 		return;
 	}
@@ -169,8 +168,8 @@ function th_clicked(){
 	}
 }
 function rowBinds(ev){
-	const cur = ev.target;
-	const p = cur.parentElement.parentElement;
+	const cur = ev.target,
+		p = cur.parentElement.parentElement;
 	if (cur.classList.contains('var')){
 		if (ev.ctrlKey){
 			let mv;
@@ -208,8 +207,7 @@ function rowBinds(ev){
 				}
 			} else {
 				if (mv){
-					const indx = Array.prototype.indexOf.call(p.children,cur.parentElement);
-					mv.children[indx].querySelector('.var').focus();
+					mv.children[Array.prototype.indexOf.call(p.children,cur.parentElement)].querySelector('.var').focus();
 					ev.preventDefault();
 				}
 			}
@@ -248,7 +246,7 @@ function jsonInputCheck(ele){
 	}
 }
 function updateRow(row,start,data){
-	let cols = data.split('\t');
+	const cols = data.split('\t');
 	for (let i=0, m=Math.min(cols.length,row.children.length); i<m; ++i){
 		row.children[i+start].querySelector('.var').value = cols[i];
 	}
@@ -261,21 +259,19 @@ function rowPaste(ev){
 	if (cell.tagName!='TD'){
 		return;
 	}
-	let tb = mytable.querySelector('tbody');
-	let ind = Array.prototype.indexOf.call(cell.parentElement.children, cell);
-	let rowNumber = Array.prototype.indexOf.call(tb.children, cell.parentElement);
-	let cbD = ev.clipboardData.getData('Text').trim();
+	const tb = mytable.querySelector('tbody'),
+		ind = Array.prototype.indexOf.call(cell.parentElement.children, cell),
+		rowNumber = Array.prototype.indexOf.call(tb.children, cell.parentElement),
+		cbD = ev.clipboardData.getData('Text').trim();
 	if (cbD.includes('\t') || cbD.includes('\n')){
 		ev.preventDefault();
-		let lines = cbD.split('\n');
-		for (const [i,line] of lines.entries()){
+		for (const [i,line] of cbD.split('\n').entries()){
 			if (i+rowNumber < tb.children.length){
 				updateRow(tb.children[i+rowNumber], ind, line);
 			}
 		}
 	}
 }
-
 
 function parseDefs(deflines){
 	/*
@@ -294,66 +290,62 @@ function parseDefs(deflines){
 	m[)mult header[)mult_key[)option1&option2[)hover text
 	
 	*/
-	let lt,type,opts,help,name,path,tag,dll,pridel = ',',defs = new Map(),allStyles = [];
+	let lt,type,opts,help,name,path,tag,dll,pridel = ',',allStyles = [];
+	mydefs = new Map();
 	for (const l of deflines){
 		lt = l.trim();
 		if (lt.length===0){
 			continue;
 		}
-		switch(lt[0]){
-			case '@':
-				help = lt.indexOf('=');
-				if (help===-1){
-					continue;
-				}
-				type = lt.substring(0,help);
-				opts = lt.substr(help+1);
-				switch(type){
-					case '@priDel':
-						pridel = opts;
+		if (lt[0]==='@'){
+			help = lt.indexOf('=');
+			if (help===-1){
+				continue;
+			}
+			type = lt.substring(0,help);
+			opts = lt.substr(help+1);
+			switch(type){
+				case '@priDel':
+					pridel = opts;
+				break;
+				case '@basePath':
+					basePath = opts;
+				break;
+				case '@style':
+					allStyles.push(opts);
+				break;
+			}
+		} else {
+			[type,name,path,opts,help,tag] = lt.split(pridel);
+			switch(lt[0]){
+				case 's':
+					mydefs.set(name,{type:type, path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help, tag: tag});
 					break;
-					case '@basePath':
-						basePath = opts;
+				case 'n':
+				case 'j':
+					mydefs.set(name,{type:'j', path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help, tag: tag});
 					break;
-					case '@style':
-						allStyles.push(opts);
+				case 'd':
+					dll = document.body.appendChild(document.createElement('datalist'));
+					dll.id = `list_${dataListMap.size}`;
+					dll.appendChild(new Option("'null'"));
+					opts.split('|').forEach(o=>dll.appendChild(new Option(o)));
+					dataListMap.set(name,dataListMap.size);
+					mydefs.set(name,{type:type, path:path, opts:null, help:help, tag: tag});
 					break;
-				}
-			break;
-			case 's':
-				[type,name,path,opts,help,tag] = lt.split(pridel);
-				defs.set(name,{type:type, path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help, tag: tag});
-			break;
-			case 'n':
-			case 'j':
-				[type,name,path,opts,help,tag] = lt.split(pridel);
-				defs.set(name,{type:'j', path:path, opts:(opts?.length>1) ? opts?.split('|') : null, help:help, tag: tag});
-			break;
-			case 'd':
-				[type,name,path,opts,help,tag] = lt.split(pridel);
-				dll = document.body.appendChild(document.createElement('datalist'));
-				dll.id = `list_${dataListMap.size}`;
-				dll.appendChild(new Option("'null'"));
-				opts.split('|').forEach(o=>dll.appendChild(new Option(o)));
-				dataListMap.set(name,dataListMap.size);
-				defs.set(name,{type:type, path:path, opts:null, help:help, tag: tag});
-			break;
-			case 'b':
-				[type,name,path,opts,help,tag] = lt.split(pridel);
-				defs.set(name,{type:'j', path:path, opts:['true','false'], help:help, tag:tag});
-			break;
+				case 'b':
+					mydefs.set(name,{type:'j', path:path, opts:['true','false'], help:help, tag:tag});
+					break;
+			}
 		}
 	}
 	if (allStyles){
 		document.head.appendChild(document.createElement('style')).textContent = allStyles.join('');
 	}
-	return defs;
 }
 function traceJson(j,path){
 	const dpath = path.split('.');
-	let vnode = j;
-	let pcrumb;
-	let nodeMap;
+	let vnode = j,pcrumb,nodeMap;
 	for (const crumb of dpath){
 		if (crumb==='?'){
 			nodeMap = Array.from(Object.keys(vnode));
@@ -397,40 +389,47 @@ function traceJson(j,path){
 	return vnode;
 }
 
-function createTemplateRow(defs){
-	const rtemp = document.createElement('tr');
+function createTemplateRow(){
+	tRow = document.createElement('tr');
 	let c, cell,i=0;
-	for (const [name,def] of defs){
+	for (const [name,def] of mydefs){
 		if (def.opts){
 			c = tmpl_enum.content.cloneNode(true).firstElementChild;
 			for (const op of def.opts){
 				c.appendChild(new Option(op));
 			}
 		} else {
+			c = ((def.type[def.type.length-1]==='s') ? tmpl_str : tmpl_json).content.cloneNode(true).firstElementChild;
+			if (def.type.startsWith('d')){
+				c.setAttribute('list',`list_${dataListMap.get(name)}`);
+			}
+			/*
 			switch (def.type[0]){
 				case 'd':
 					c = ((def.type[1]=='j') ? tmpl_json : tmpl_str).content.cloneNode(true).firstElementChild;
 					c.setAttribute('list',`list_${dataListMap.get(name)}`);
-				break;
+					break;
 				case 's':
 					c = tmpl_str.content.cloneNode(true).firstElementChild;
-				break;
+					break;
 				case 'j':
 					c = tmpl_json.content.cloneNode(true).firstElementChild;
-				break;
-			}
+					break;
+				default:
+					continue;
+					break;
+			}*/
 		}
 		c.classList.add(`col-${i++}`);
-		cell = rtemp.insertCell(-1);
+		cell = tRow.insertCell(-1);
 		cell.appendChild(c);
-		rtemp.appendChild(cell);
+		tRow.appendChild(cell);
 	}
-	rtemp.appendChild(tmpl_ctrls.cloneNode(true).content);
-	return rtemp;
+	tRow.appendChild(tmpl_ctrls.cloneNode(true).content);
 }
-function fillRow(row,rowData,defs){
+function fillRow(row,rowData){
 	let i=0,v;
-	for (const [name,def] of defs){
+	for (const [name,def] of mydefs){
 		v = rowData[def.path] ?? null;
 		if (v!=null && def.type.endsWith('j')){
 			v = JSON.stringify(v);
@@ -446,42 +445,17 @@ function build(){
 		alert('Already built');
 		return;
 	}
-	mydefs = parseDefs(inputDefs.value.split('\n'));
+	parseDefs(inputDefs.value.split('\n'));
 	if (mydefs.size<1){
 		alert('No valid defs!');
 		return;
 	}
 	try {
-		/*if (basePath?.length>0){
-			//baseJson = JSON.parse(inputJson.value);
-			//mydata = traceJson(baseJson,basePath);
-			mydata = traceJson(baseJson = JSON.parse(inputJson.value),basePath);
-		} else {
-			mydata = JSON.parse(inputJson.value);
-		}*/
 		mydata = (basePath?.length) ? traceJson(baseJson = JSON.parse(inputJson.value),basePath) : JSON.parse(inputJson.value);
 	} catch (error){
 		alert(`Invalid json in input ${error}`);
 		return;
 	}
-	/*
-	if (basePath?.length>0){
-		try {
-			baseJson = JSON.parse(inputJson.value);
-		} catch (error){
-			alert(`Invalid json in input ${error}`);
-			return;
-		}
-		mydata = traceJson(baseJson,basePath);
-	} else {
-		try {
-			mydata = JSON.parse(inputJson.value);
-		} catch (error){
-			alert(`Invalid json in input ${error}`);
-			return;
-		}
-	}
-	*/
 	const tbl = mytable, tblb = document.createElement('tbody');
 	let r = tbl.querySelector('tr'), c,ctrl,i;
 	for (const [name,def] of mydefs){
@@ -499,12 +473,12 @@ function build(){
 			i.title = def.help;
 		}
 	}
-	tRow = createTemplateRow(mydefs);
+	createTemplateRow();
 	for (const dr of mydata){
 		r = tRow.cloneNode(true);
 		r.addEventListener('keydown',rowBinds);
 		r.addEventListener('paste', rowPaste);
-		fillRow(r,dr,mydefs);
+		fillRow(r,dr);
 		tblb.appendChild(r);
 	}
 	fsdetails.open = !(event.target.hidden = inputJson.readOnly = inputDefs.readOnly = true);
@@ -515,13 +489,13 @@ function build(){
 function generate(){
 	// first update mydata
 	if (outputJson.value.length>0 && !confirm('Output not empty, are you sure?')) return;
-	let tbl = mytable;
+	const tbl = mytable,
+		tblb = tbl.querySelector('tbody'),
+		dataRows = Array.from(tblb.querySelectorAll('tr'));
 	if (tbl.querySelector('input:invalid')){
 		alert('Error(s) present in table\nPlease fix before generating');
 		return;
 	}
-	let tblb = tbl.querySelector('tbody');
-	let dataRows = Array.from(tblb.querySelectorAll('tr'));
 	if (dataRows.length<1){
 		alert('No rows to generate!');
 		return;
@@ -558,10 +532,9 @@ function generate(){
 
 function tabulate(){
 	if (outputJson.value.length>0 && !confirm('Output not empty, are you sure?')) return;
-	let tbl = mytable;
-	let rows = Array.from(tbl.querySelector('tbody').querySelectorAll('tr'));
-	let tbr = Array.from(tbl.querySelectorAll('th')).map(e=>e.textContent).join('\t');
-	let lines = [tbr];
+	const tbl = mytable,
+		rows = Array.from(tbl.querySelector('tbody').querySelectorAll('tr')),
+		lines = [Array.from(tbl.querySelectorAll('th')).map(e=>e.textContent).join('\t')];
 	for (const row of rows){
 		lines.push(Array.from(row.querySelectorAll('.var')).map(e=>e.value=="'null'" ? 'null' : e.value??'null').join('\t'));
 	}
@@ -571,14 +544,14 @@ function tabulate(){
 }
 
 function saveoutput(){
-	let ta = outputJson.value;
+	const ta = outputJson.value;
 	if (ta.length<1){
 		return;
 	}
-	let b = new Blob([ta]);
-	let a = document.createElement('a');
+	const b = new Blob([ta]),
+		n = prompt('Save filename:','json_array.json'),
+		a = document.createElement('a');
 	a.href = URL.createObjectURL(b);
-	let n = prompt('Save filename:','json_array.json');
 	a.download = n ?? 'json_array.json';
 	a.click();
 	URL.revokeObjectURL(a.href);
